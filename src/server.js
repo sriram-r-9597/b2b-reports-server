@@ -22,7 +22,7 @@ async function start() {
     throw new Error('Could not initialize account and session indexes.')
   }
   const app = createApp(config)
-  const server = app.listen(config.port, () => {
+  const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`API listening on port ${config.port}`)
   })
 
