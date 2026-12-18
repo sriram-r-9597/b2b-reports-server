@@ -22,6 +22,8 @@ const columns = [
   ['trainers', 'text'],
   ['deliveryMode', 'text'],
   ['deliveryOutcome', 'textarea'],
+  ['positives', 'textarea'],
+  ['negatives', 'textarea'],
   ['feedbackProof', 'text'],
 ]
 
@@ -30,7 +32,7 @@ if (headings.length !== columns.length) {
 }
 
 export const projectFields = columns.map(([key, type], index) => ({
-  key, type, label: headings[index],
+  key, type, optional: ['positives', 'negatives'].includes(key), label: headings[index],
   ...(key === 'status' ? { options: trainingStatuses } : {}),
 }))
 

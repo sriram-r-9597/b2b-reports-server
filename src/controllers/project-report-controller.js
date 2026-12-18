@@ -12,13 +12,13 @@ function normalizeDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null
 }
 
-function validateProject(input) {
+export function validateProject(input) {
   const rawStatus = typeof input?.status === 'string' ? input.status.trim().toLowerCase() : ''
   const status = trainingStatuses.find((option) => option.toLowerCase() === rawStatus)
   if (!status) return { error: 'Training Status must be Training yet to start, In Progress, or Completed.' }
   const project = { status }
 
-  for (const { key, label, type } of projectFields) {
+  for (const { key, label, type, optional } of projectFields) {
     if (key === 'status') continue
     const raw = input?.[key]
     const value = typeof raw === 'string' || typeof raw === 'number' ? String(raw).trim() : ''
@@ -29,6 +29,10 @@ function validateProject(input) {
     if (key === 'endDate' && !value) {
       if (raw != null && typeof raw !== 'string') return { error: label + ' must be a valid date.' }
       if (status === 'Completed') return { error: label + ' is required for Completed training.' }
+      continue
+    }
+    if (optional && !value) {
+      if (raw === '') project[key] = ''
       continue
     }
     if (!value) return { error: label + ' is required.' }
@@ -120,8 +124,9 @@ export async function importProjectReports(request, response) {
   }
 
   const [header, ...rows] = records
-  if (!header || header.record.length !== projectFields.length
-    || projectFields.some(({ key, label }, index) => {
+  const fields = header?.record.length === 17 ? projectFields.filter(field => !field.optional) : projectFields
+  if (!header || header.record.length !== fields.length
+    || fields.some(({ key, label }, index) => {
       const heading = header.record[index]
       return heading !== label && !(key === 'status' && heading.toLowerCase() === 'status')
     })) {
@@ -136,10 +141,10 @@ export async function importProjectReports(request, response) {
   const projects = []
   for (const { record, info } of populatedRows) {
     const line = 'CSV line ' + info.lines + ': '
-    if (record.length !== projectFields.length) {
-      return response.status(400).json({ message: line + 'Expected ' + projectFields.length + ' columns.' })
+    if (record.length !== fields.length) {
+      return response.status(400).json({ message: line + 'Expected ' + fields.length + ' columns.' })
     }
-    const input = Object.fromEntries(projectFields.map(({ key }, index) => [key, record[index]]))
+    const input = Object.fromEntries(fields.map(({ key }, index) => [key, record[index]]))
     const { project, error } = validateProject(input)
     if (error) return response.status(400).json({ message: line + error })
     projects.push(project)
